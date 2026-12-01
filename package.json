@@ -1,0 +1,8 @@
+{
+  "name": "seshat-3d-workspace",
+  "version": "0.1.0",
+  "description": "Customizable 3D workspace/storage visualizer with per-user authentication",
+  "main": "src/server.js",
+  "scripts": { "start": "node src/server.js", "test": "node --test test/*.test.js" },
+  "license": "MIT"
+}
