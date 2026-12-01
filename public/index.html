@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SeShat 3D WorkSpace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#1b1e24; color:#e6e6e6; display:flex; height:100vh; }
+  #side { width:320px; padding:12px; overflow:auto; box-sizing:border-box; background:#252932; }
+  #view { flex:1; position:relative; }
+  input, select, button { margin:2px 0; padding:5px; background:#12141a; color:inherit; border:1px solid #444; border-radius:4px; }
+  button { cursor:pointer; background:#3a6ea5; }
+  label { display:block; font-size:12px; margin-top:6px; }
+  .row { display:flex; gap:4px; } .row input { width:100%; min-width:0; }
+  .item { padding:4px; margin:3px 0; border-left:6px solid; background:#1b1e24; cursor:pointer; font-size:13px; }
+  .item.sel { outline:1px solid #fff; }
+  #auth { max-width:280px; margin:15vh auto; } #auth input { width:100%; box-sizing:border-box; }
+  #msg { color:#f88; min-height:1.2em; font-size:13px; }
+  .hidden { display:none !important; }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="auth" style="width:100%">
+  <h2>SeShat 3D WorkSpace</h2>
+  <input id="u" placeholder="Username" autocomplete="username">
+  <input id="p" type="password" placeholder="Password (8+ chars)" autocomplete="current-password">
+  <div class="row"><button id="login">Log in</button><button id="register">Register</button></div>
+  <div id="msg"></div>
+</div>
+<div id="side" class="hidden">
+  <div class="row"><strong id="who" style="flex:1"></strong><button id="logout">Log out</button></div>
+  <h3>Workspace</h3>
+  <label>Name <input id="wname" style="width:100%;box-sizing:border-box"></label>
+  <label>Units <select id="units"><option>cm</option><option>in</option><option>ft</option><option>m</option></select></label>
+  <label>Dimensions (W × D × H)</label>
+  <div class="row"><input id="dw" type="number" min="1"><input id="dd" type="number" min="1"><input id="dh" type="number" min="1"></div>
+  <h3>Items</h3>
+  <label>Name <input id="iname" style="width:100%;box-sizing:border-box"></label>
+  <label>Size (W × D × H)</label>
+  <div class="row"><input id="iw" type="number" min="0.1" value="30"><input id="id" type="number" min="0.1" value="30"><input id="ih" type="number" min="0.1" value="30"></div>
+  <label>Position (X, Y up, Z)</label>
+  <div class="row"><input id="ix" type="number" min="0" value="0"><input id="iy" type="number" min="0" value="0"><input id="iz" type="number" min="0" value="0"></div>
+  <label>Color <input id="icolor" type="color" value="#4488cc"></label>
+  <label>Notes <input id="inotes" style="width:100%;box-sizing:border-box"></label>
+  <div class="row"><button id="add">Add / update selected</button><button id="del">Delete</button></div>
+  <div id="list"></div>
+  <button id="save" style="width:100%;margin-top:8px">Save workspace</button>
+  <div id="smsg" style="font-size:13px"></div>
+</div>
+<div id="view" class="hidden"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
