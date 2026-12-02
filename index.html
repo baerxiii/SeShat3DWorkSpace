@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a24">
+  <title>SeShat · 3D Workspace</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="workspace-model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-icon">S</span><span>SeShat <small>3D WORKSPACE</small></span></a>
+    <div class="top-actions">
+      <span id="save-status" class="save-status" role="status">Starting…</span>
+      <button id="save" class="primary" type="button" disabled>Save workspace</button>
+      <button id="account-toggle" class="secondary" type="button">Account</button>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="intro"><p class="eyebrow">YOUR SPACE, YOUR WAY</p><h1>Workshop planner</h1><p>Make room for your next great idea.</p></div>
+      <section class="panel">
+        <div class="section-title"><h2>Room</h2><span>inches</span></div>
+        <form id="room-form">
+          <div class="fields three">
+            <label>Width<input name="width" type="number" min="36" max="1200" step="1" required></label>
+            <label>Depth<input name="depth" type="number" min="36" max="1200" step="1" required></label>
+            <label>Height<input name="height" type="number" min="36" max="1200" step="1" required></label>
+          </div>
+          <div class="fields two colors">
+            <label>Floor<input name="floorColor" type="color"></label>
+            <label>Walls<input name="wallColor" type="color"></label>
+          </div>
+          <button type="submit" class="secondary full">Update room</button>
+        </form>
+      </section>
+      <section class="panel">
+        <div class="section-title"><h2>Objects</h2><span id="object-count">0 items</span></div>
+        <div class="add-actions">
+          <button type="button" data-add="box">+ Box</button>
+          <button type="button" data-add="shelf">+ Shelf</button>
+          <button type="button" data-add="bench">+ Bench</button>
+        </div>
+        <div id="object-list" class="object-list"></div>
+      </section>
+      <section class="panel" id="object-panel" hidden>
+        <div class="section-title"><h2>Selected object</h2><span>inches</span></div>
+        <form id="object-form">
+          <label>Name<input name="name" maxlength="80" required></label>
+          <div class="fields three">
+            <label>Width<input name="width" type="number" min="1" max="1200" step="1" required></label>
+            <label>Depth<input name="depth" type="number" min="1" max="1200" step="1" required></label>
+            <label>Height<input name="height" type="number" min="1" max="1200" step="1" required></label>
+          </div>
+          <div class="fields two">
+            <label>X position<input name="x" type="number" step="any" required></label>
+            <label>Z position<input name="z" type="number" step="any" required></label>
+          </div>
+          <div class="fields two colors">
+            <label>Color<input name="color" type="color"></label>
+            <label>Rotation<select name="rotation"><option value="0">0°</option><option value="90">90°</option></select></label>
+          </div>
+          <button type="submit" class="secondary full">Update object</button>
+          <button id="delete-object" type="button" class="danger full">Remove object</button>
+        </form>
+      </section>
+    </aside>
+    <section class="viewport" aria-label="3D workshop view">
+      <div class="viewport-heading"><div><p class="eyebrow">WORKSPACE VIEW</p><h2>Your workshop, in 3D</h2></div><button id="reset-camera" class="secondary" type="button">Reset view</button></div>
+      <div id="canvas-container"><p id="canvas-error" class="canvas-error" role="alert" hidden></p></div>
+      <div class="viewport-hint">Drag an object to move it · Drag the background to orbit · Scroll to zoom</div>
+    </section>
+  </main>
+  <dialog id="account-dialog">
+    <div class="dialog-heading"><div><p class="eyebrow">YOUR PRIVATE SPACE</p><h2>Account</h2></div><button id="close-account" class="close" type="button" aria-label="Close account">×</button></div>
+    <p id="account-status" role="status">Checking account…</p>
+    <form id="auth-form">
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+      <div class="auth-actions"><button class="primary" type="submit">Sign in</button><button id="sign-up" class="secondary" type="button">Create account</button></div>
+    </form>
+    <button id="sign-out" class="secondary" type="button" hidden>Sign out</button>
+    <p id="auth-message" role="status"></p>
+  </dialog>
+</body>
+</html>
