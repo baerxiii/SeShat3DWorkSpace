@@ -318,7 +318,7 @@
     $("account-status").textContent = `Signed in as ${user.email || "your account"}.`;
     setStatus("Loading workspace…");
     try {
-      const { data, error } = await client.from("workspaces").select("layout,revision").eq("user_id", user.id).maybeSingle();
+      const { data, error } = await client.from("seshat3dworkspace").select("layout,revision").eq("user_id", user.id).maybeSingle();
       if (error) throw error;
       if (generation !== authGeneration) return;
       if (data) {

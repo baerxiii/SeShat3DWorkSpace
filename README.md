@@ -18,7 +18,7 @@ for the CDN libraries and cloud accounts.
 1. Create a **separate Supabase project** and enable email/password authentication.
    Configure the site URL, redirect URLs, and email confirmation settings for your
    deployment. Supabase service limits and email delivery restrictions apply.
-2. Run `database/workspaces.sql` in the project's SQL editor. Row-level security
+2. Run `database/workspaces.sql` (creates the `SeShat3dWorkSpace` table) in the project's SQL editor. Row-level security
    restricts each account to its own workspace.
 3. Set `supabaseUrl` and `supabaseKey` in `config.js` to the project URL and its
    **publishable or anon key**. These values are public in the browser. Never use
