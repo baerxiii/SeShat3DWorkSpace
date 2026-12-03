@@ -21,13 +21,13 @@
   }
 
   function renderUI() {
-    const level = game.levels[state.index];
+    const level = state.level;
     $("level-title").textContent = level.title;
-    $("level-number").textContent = `${state.index + 1} / ${game.levels.length}`;
+    $("level-number").textContent = `Challenge ${state.index + 1}`;
     $("level-description").textContent = level.description;
     $("start-game").textContent = state.status === "ready" ? "Start challenge" :
       state.status === "playing" ? "Restart challenge" : "Play again";
-    $("next-level").hidden = state.status !== "complete" || state.index === game.levels.length - 1;
+    $("next-level").hidden = state.status !== "complete";
     $("game-controls").hidden = !selected();
     form.querySelectorAll("input, button").forEach(element => { element.disabled = state.status !== "playing"; });
     const list = $("game-items");
@@ -79,9 +79,7 @@
     try {
       state = game.change(state, selectedId, updates, performance.now());
       if (state.status === "complete") {
-        $("game-status").textContent = state.index === game.levels.length - 1
-          ? `All challenges complete! Final challenge score: ${game.score(state)}.`
-          : `Challenge complete! Score: ${game.score(state)}.`;
+        $("game-status").textContent = `Challenge complete! Score: ${game.score(state)}.`;
       } else if (state.status === "failed") {
         $("game-status").textContent = "Time's up! Play again to retry this challenge.";
       } else {
@@ -95,14 +93,14 @@
   }
 
   $("start-game").addEventListener("click", () => {
-    state = game.start(game.create(state.index), performance.now());
+    state = game.start(game.restart(state), performance.now());
     selectedId = null;
     $("game-status").textContent = "Go! Match the items to their targets.";
     renderUI();
     renderScene();
   });
   $("next-level").addEventListener("click", () => {
-    if (state.status !== "complete" || state.index === game.levels.length - 1) return;
+    if (state.status !== "complete") return;
     state = game.create(state.index + 1);
     selectedId = null;
     $("game-status").textContent = "Ready when you are.";

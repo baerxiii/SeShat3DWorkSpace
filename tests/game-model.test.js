@@ -52,3 +52,56 @@ test("time expires before moves and cannot be restarted without a new challenge"
   assert.equal(state.workspace.objects[0].z, 45);
   assert.equal(game.change(state, "shelf", { z: -50 }, 120501), state);
 });
+
+function randomSeed(seed) {
+  let value = seed >>> 0;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 0x100000000;
+  };
+}
+
+test("generated challenges increase rotation and time pressure while preserving retries", () => {
+  const first = game.create(3, randomSeed(10));
+  const next = game.create(4, randomSeed(11));
+  const later = game.create(30, randomSeed(12));
+  assert.equal(first.duration, 120);
+  assert.equal(next.duration, 110);
+  assert.equal(later.duration, 75);
+  assert.equal(first.targets.filter(target => target.rotation === 90).length, 2);
+  assert.equal(next.targets.filter(target => target.rotation === 90).length, 3);
+  assert.notDeepEqual(first.level.items, game.create(3, randomSeed(20)).level.items);
+  let played = game.start(first, 1000);
+  const target = played.targets[0];
+  played = game.change(played, target.id, { rotation: target.rotation }, 2000);
+  const retried = game.restart(played);
+  assert.deepEqual(retried.workspace, first.workspace);
+  assert.deepEqual(retried.targets, first.targets);
+  assert.equal(retried.remaining, first.duration);
+  assert.equal(retried.status, "ready");
+  assert.equal(game.start(later, 1000).deadline, 76000);
+  assert.throws(() => game.create(-1), /Challenge not found/);
+});
+
+test("generated layouts are playable through collision-free drag paths", () => {
+  for (let seed = 0; seed < 200; seed++) {
+    let state = game.create(3 + seed % 12, randomSeed(seed));
+    for (const object of state.workspace.objects) {
+      assert.doesNotThrow(() => model.replaceObject(state.workspace, object), `initial layout seed ${seed}`);
+    }
+    state = game.start(state, 0);
+    for (const target of state.targets) {
+      state = game.change(state, target.id, { rotation: target.rotation }, 1000);
+      for (const [axis, destination] of [["z", 0], ["x", target.x], ["z", target.z]]) {
+        let value = state.workspace.objects.find(object => object.id === target.id)[axis];
+        while (value !== destination && state.status === "playing") {
+          value += Math.sign(destination - value) * Math.min(3, Math.abs(destination - value));
+          assert.doesNotThrow(() => {
+            state = game.change(state, target.id, { [axis]: value }, 1000);
+          }, `seed ${seed}, ${target.id}, ${axis} ${value}`);
+        }
+      }
+    }
+    assert.equal(state.status, "complete", `seed ${seed}`);
+  }
+});

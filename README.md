@@ -29,7 +29,10 @@ your workspaces. Move each colored item into its matching floor outline, within
 6 inches of the displayed X and Z coordinates, and match the requested rotation.
 Drag items or select one and enter its position; use **Rotate 90°** to turn it.
 Items cannot overlap or leave the room. Finish before time runs out to unlock
-the next challenge. Each correctly placed item is worth 100 points, plus one
+the next challenge. After the first three levels, new challenges are generated
+with different items and layouts. They require more rotations and offer less
+time as you progress, down to a minimum of 75 seconds. Restarting or replaying
+keeps the same layout. Each correctly placed item is worth 100 points, plus one
 point per whole second remaining when you finish. Progress and scores last only
 for the current page session.
 
