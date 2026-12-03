@@ -38,6 +38,11 @@ input[type=color] { padding: 3px; height: 35px; }
 .full { width: 100%; }
 .add-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .add-actions button { padding: 8px 4px; font-size: 11px; }
+.add-actions { margin-bottom: 12px; }
+.help { color: #96aeb6; font-size: 11px; line-height: 1.5; margin: 10px 0 0; }
+details { margin-top: 12px; }
+summary { color: #aac0c7; font-size: 12px; cursor: pointer; margin-bottom: 10px; }
+.fields .danger { margin-top: 0; }
 .object-list { display: grid; gap: 6px; margin-top: 12px; }
 .object-list:empty::after { content: "Add an object to get started."; color: #91a8af; font-size: 12px; }
 .object-item { display: flex; width: 100%; align-items: center; gap: 8px; border: 1px solid transparent; background: #14212b; color: #e6eff1; border-radius: 8px; padding: 9px; text-align: left; }

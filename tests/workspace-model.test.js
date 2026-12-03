@@ -44,3 +44,76 @@ test("rejects malformed or duplicate objects", () => {
   data.objects = [{ ...object, rotation: 45 }];
   assert.throws(() => model.validate(data), /rotation/);
 });
+
+test("loads legacy overlapping objects at floor level", () => {
+  const data = model.makeDefault();
+  data.objects = [object, { ...object, id: "two" }];
+  const loaded = model.validate(data);
+  assert.deepEqual(loaded.objects.map(item => item.y), [0, 0]);
+  assert.throws(() => model.replaceObject(loaded, loaded.objects[0]), /overlaps/);
+});
+
+test("stacks on a fully supporting surface and returns to the floor", () => {
+  let data = model.makeDefault();
+  const base = { ...object, id: "base", width: 60, depth: 40, height: 30, x: 0 };
+  const top = { ...object, id: "top", width: 20, depth: 20, height: 10, x: 70 };
+  data = model.validate({ ...data, objects: [base, top] });
+  data = model.placeAt(data, data.objects[1], 0, 0);
+  assert.equal(data.objects[1].y, 30);
+  const third = { ...top, id: "third", width: 10, depth: 10, x: 80 };
+  data = model.addObject(data, third);
+  data = model.placeAt(data, data.objects[2], 0, 0);
+  assert.equal(data.objects[2].y, 40);
+  data = model.placeAt(data, data.objects[2], 80, 0);
+  assert.equal(data.objects[2].y, 0);
+});
+
+test("snaps nearby items onto supports, including equal-sized boxes", () => {
+  let data = model.makeDefault();
+  const box = { ...object, type: "box", width: 20, depth: 20, height: 20 };
+  data = model.validate({ ...data, objects: [box, { ...box, id: "two", x: 50 }] });
+  data = model.placeAt(data, data.objects[1], 2, -2);
+  assert.deepEqual([data.objects[1].x, data.objects[1].y, data.objects[1].z], [0, 20, 0]);
+});
+
+test("blocks partial overlaps, rotation collisions, and ceiling overflow", () => {
+  let data = model.makeDefault();
+  const base = { ...object, id: "base", width: 40, depth: 40, height: 110, x: 0 };
+  const other = { ...object, id: "other", width: 20, depth: 30, height: 20, x: 60 };
+  data = model.validate({ ...data, objects: [base, other] });
+  assert.throws(() => model.placeAt(data, data.objects[1], 25, 0), /overlaps/);
+  assert.throws(() => model.placeAt(data, data.objects[1], 0, 0), /fit inside/);
+  data = model.replaceObject(data, { ...data.objects[1], x: 32, rotation: 0 });
+  assert.throws(() => model.replaceObject(data, { ...data.objects[1], rotation: 90 }), /overlaps/);
+  assert.equal(data.objects[1].rotation, 0);
+});
+
+test("prevents unsupported stacks after moving, editing, or deleting a support", () => {
+  let data = model.makeDefault();
+  const base = { ...object, id: "base", width: 60, depth: 40, height: 30 };
+  const top = { ...object, id: "top", width: 20, depth: 20, height: 10, y: 30 };
+  data = model.validate({ ...data, objects: [base, top] });
+  assert.throws(() => model.placeAt(data, data.objects[0], 80, 0), /supported/);
+  assert.throws(() => model.replaceObject(data, { ...data.objects[0], width: 10 }), /supported/);
+  assert.throws(() => model.replaceObject(data, { ...data.objects[0], height: 20 }), /supported/);
+  assert.throws(() => model.removeObject(data, "base"), /supported/);
+  data = model.placeAt(data, data.objects[1], 80, 0);
+  assert.doesNotThrow(() => model.removeObject(data, "base"));
+});
+
+test("adds objects in available floor space and rejects a full room", () => {
+  let data = model.makeDefault();
+  data.room = { ...data.room, width: 36, depth: 36 };
+  const box = { ...object, type: "box", width: 18, depth: 18, height: 18 };
+  for (let i = 0; i < 4; i++) data = model.addObject(data, { ...box, id: String(i) });
+  assert.equal(new Set(data.objects.map(item => `${item.x},${item.z}`)).size, 4);
+  assert.throws(() => model.addObject(data, { ...box, id: "full" }), /No floor space/);
+});
+
+test("validates reusable item dimensions independently of the current room", () => {
+  const template = model.validateTemplate({ name: "  Long cabinet ", type: "box", width: "500", depth: "30", height: "70", color: "#123456" });
+  assert.deepEqual(template, { name: "Long cabinet", type: "box", width: 500, depth: 30, height: 70, color: "#123456" });
+  assert.throws(() => model.validateTemplate({ ...template, width: 0 }), /Object width/);
+  assert.throws(() => model.validateTemplate({ ...template, type: "unknown" }), /type/);
+  assert.throws(() => model.addObject(model.makeDefault(), { ...template, id: "large", rotation: 0 }), /No floor space/);
+});

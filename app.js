@@ -5,12 +5,19 @@
   const roomForm = $("room-form");
   const objectForm = $("object-form");
   const authForm = $("auth-form");
+  const templateForm = $("template-form");
+  const workspaceSelect = $("workspace-select");
+  const templateSelect = $("template-select");
   const saveButton = $("save");
   const accountDialog = $("account-dialog");
   let workspace = model.makeDefault();
   let selectedId = null;
   let user = null;
   let revision = 0;
+  let workspaceId = null;
+  let workspaceName = "";
+  let workspaces = [];
+  let templates = [];
   let dirty = false;
   let changeCount = 0;
   let loading = false;
@@ -20,7 +27,15 @@
 
   function setStatus(message) { $("save-status").textContent = message; }
   function setError(message) { setStatus(message); }
-  function updateSaveButton() { saveButton.disabled = !user || loading || saving || !dirty; }
+  function updateSaveButton() {
+    saveButton.disabled = !user || !workspaceId || loading || saving || !dirty;
+    workspaceSelect.disabled = !user || loading || saving || !workspaces.length;
+    $("new-workspace").disabled = !user || loading || saving;
+    templateSelect.disabled = !user || loading || saving || !templates.length;
+    $("add-template").disabled = !user || loading || saving || !templates.length;
+    $("delete-template").disabled = !user || loading || saving || !templates.length;
+    templateForm.querySelectorAll("input, select, button").forEach(element => { element.disabled = !user || loading || saving; });
+  }
   function updateEditing() {
     document.querySelectorAll("#room-form input, #room-form button, #object-form input, #object-form select, #object-form button, [data-add]")
       .forEach(element => { element.disabled = loading; });
@@ -42,6 +57,27 @@
     for (const [name, value] of Object.entries(values)) {
       if (form.elements[name]) form.elements[name].value = value;
     }
+  }
+  function renderWorkspaceChoices() {
+    workspaceSelect.replaceChildren();
+    for (const item of workspaces) {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      workspaceSelect.appendChild(option);
+    }
+    workspaceSelect.value = workspaceId || "";
+    updateSaveButton();
+  }
+  function renderTemplateChoices() {
+    templateSelect.replaceChildren();
+    for (const entry of templates) {
+      const option = document.createElement("option");
+      option.value = entry.id;
+      option.textContent = entry.item.name;
+      templateSelect.appendChild(option);
+    }
+    updateSaveButton();
   }
 
   let scene, camera, renderer, controls, roomGroup, objectsGroup, raycaster, pointer, dragPlane;
@@ -171,7 +207,7 @@
         }
       }
       group.rotation.y = object.rotation * Math.PI / 180;
-      group.position.set(object.x, 0, object.z);
+      group.position.set(object.x, object.y, object.z);
       objectsGroup.add(group);
     });
   }
@@ -191,8 +227,9 @@
     if (!object) return;
     selectObject(object.id);
     const point = new THREE.Vector3();
+    dragPlane.set(new THREE.Vector3(0, 1, 0), -hit.point.y);
     if (!raycaster.ray.intersectPlane(dragPlane, point)) return;
-    drag = { id: object.id, offsetX: object.x - point.x, offsetZ: object.z - point.z, changed: false };
+    drag = { id: object.id, offsetX: object.x - point.x, offsetZ: object.z - point.z, changed: false, error: "" };
     controls.enabled = false;
     renderer.domElement.setPointerCapture(event.pointerId);
     event.stopImmediatePropagation();
@@ -209,16 +246,23 @@
     next.z = Math.round(next.z * 10) / 10;
     const bounded = model.clampPosition(object, workspace.room, next.x, next.z);
     if (bounded.x !== object.x || bounded.z !== object.z) {
-      Object.assign(object, bounded);
-      drag.changed = true;
-      renderScene();
-      assignForm(objectForm, object);
+      try {
+        workspace = model.placeAt(workspace, object, bounded.x, bounded.z);
+        drag.changed = true;
+        drag.error = "";
+        renderScene();
+        assignForm(objectForm, workspace.objects.find(item => item.id === drag.id));
+      } catch (error) {
+        drag.error = error.message;
+        setError(`Cannot place item: ${error.message}`);
+      }
     }
     event.stopImmediatePropagation();
   }
   function pointerUp(event) {
     if (!drag) return;
     if (drag.changed) markDirty();
+    if (drag.error) setError(`Cannot place item: ${drag.error}`);
     drag = null;
     controls.enabled = true;
     if (renderer.domElement.hasPointerCapture(event.pointerId)) renderer.domElement.releasePointerCapture(event.pointerId);
@@ -265,45 +309,157 @@
     try {
       const values = formValues(objectForm, ["name", "width", "depth", "height", "x", "z", "rotation", "color"]);
       values.rotation = Number(values.rotation);
-      workspace = model.validate({
-        ...workspace,
-        objects: workspace.objects.map(item => item.id === selectedId ? { ...item, ...values } : item)
-      });
+      const selected = workspace.objects.find(item => item.id === selectedId);
+      workspace = model.replaceObject(workspace, { ...selected, ...values });
       markDirty();
       render();
     } catch (error) { showFormError(error); }
   });
-  document.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => {
-    const type = button.dataset.add;
-    const presets = {
-      box: { name: "Storage box", width: 24, depth: 18, height: 18, color: "#d7a96e" },
-      shelf: { name: "Shelving unit", width: 48, depth: 18, height: 72, color: "#719891" },
-      bench: { name: "Work bench", width: 60, depth: 30, height: 36, color: "#ba8763" }
-    };
-    const item = { ...presets[type], id: crypto.randomUUID(), type, x: 0, z: 0, rotation: 0 };
+  function addItem(preset) {
+    const item = { ...preset, id: crypto.randomUUID(), x: 0, z: 0, rotation: 0 };
     try {
-      workspace = model.validate({ ...workspace, objects: [...workspace.objects, item] });
+      workspace = model.addObject(workspace, item);
       selectedId = item.id;
       markDirty();
       render();
     } catch (error) { showFormError(error); }
+  }
+  document.querySelectorAll("[data-add]").forEach(button => button.addEventListener("click", () => {
+    const presets = {
+      box: { type: "box", name: "Storage box", width: 24, depth: 18, height: 18, color: "#d7a96e" },
+      shelf: { type: "shelf", name: "Shelving unit", width: 48, depth: 18, height: 72, color: "#719891" },
+      bench: { type: "bench", name: "Work bench", width: 60, depth: 30, height: 36, color: "#ba8763" },
+      cabinet: { type: "box", name: "Cabinet", width: 36, depth: 24, height: 72, color: "#728491" },
+      toolbox: { type: "box", name: "Tool chest", width: 30, depth: 18, height: 36, color: "#a65c50" },
+      machine: { type: "box", name: "Machine", width: 30, depth: 30, height: 48, color: "#627d88" }
+    };
+    addItem(presets[button.dataset.add]);
   }));
+  $("add-template").addEventListener("click", () => {
+    const entry = templates.find(item => item.id === templateSelect.value);
+    if (entry) addItem(entry.item);
+  });
+  templateForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!user || loading || saving) return;
+    const generation = authGeneration;
+    try {
+      const item = model.validateTemplate(formValues(templateForm, ["name", "type", "width", "depth", "height", "color"]));
+      saving = true;
+      updateSaveButton();
+      const { data, error } = await client.from("workshop_item_templates").insert({ user_id: user.id, item }).select("id,item").single();
+      if (error) throw error;
+      if (generation !== authGeneration) return;
+      templates.push({ id: data.id, item: model.validateTemplate(data.item) });
+      renderTemplateChoices();
+      templateSelect.value = data.id;
+      templateForm.reset();
+      setStatus("Item type saved");
+    } catch (error) { if (generation === authGeneration) showFormError(error); }
+    finally { saving = false; updateSaveButton(); }
+  });
+  $("delete-template").addEventListener("click", async () => {
+    const entry = templates.find(item => item.id === templateSelect.value);
+    if (!entry || !user || loading || saving || !confirm(`Delete item type "${entry.item.name}"? Existing objects will remain.`)) return;
+    const generation = authGeneration;
+    try {
+      saving = true;
+      updateSaveButton();
+      const { error } = await client.from("workshop_item_templates").delete().eq("id", entry.id).eq("user_id", user.id).select("id").single();
+      if (error) throw error;
+      if (generation !== authGeneration) return;
+      templates = templates.filter(item => item.id !== entry.id);
+      renderTemplateChoices();
+      setStatus("Item type deleted");
+    } catch (error) { if (generation === authGeneration) showFormError(error); }
+    finally { saving = false; updateSaveButton(); }
+  });
   $("delete-object").addEventListener("click", () => {
-    workspace.objects = workspace.objects.filter(item => item.id !== selectedId);
-    selectedId = null;
-    markDirty();
-    render();
+    try {
+      workspace = model.removeObject(workspace, selectedId);
+      selectedId = null;
+      markDirty();
+      render();
+    } catch (error) { showFormError(error); }
   });
   $("reset-camera").addEventListener("click", resetCamera);
+
+  function newDraft(name) {
+    workspaceId = crypto.randomUUID();
+    workspaceName = name;
+    revision = 0;
+    selectedId = null;
+    workspace = model.makeDefault();
+    workspaces.push({ id: workspaceId, name });
+    renderWorkspaceChoices();
+    render();
+    resetCamera();
+  }
+  $("new-workspace").addEventListener("click", () => {
+    if (!user || loading || saving) return;
+    if (dirty && !confirm("Discard unsaved changes in this workspace?")) return;
+    const name = prompt("Name your new workspace:", "New workspace");
+    if (name === null) return;
+    if (!name.trim() || name.trim().length > 80) { setError("Workspace name must be between 1 and 80 characters."); return; }
+    if (revision === 0) workspaces = workspaces.filter(item => item.id !== workspaceId);
+    newDraft(name.trim());
+    markDirty();
+  });
+  workspaceSelect.addEventListener("change", async () => {
+    const target = workspaces.find(item => item.id === workspaceSelect.value);
+    if (!target || target.id === workspaceId || loading || saving) return;
+    if (dirty && !confirm("Discard unsaved changes in this workspace?")) {
+      workspaceSelect.value = workspaceId;
+      return;
+    }
+    const generation = authGeneration;
+    loading = true;
+    updateEditing();
+    updateSaveButton();
+    try {
+      const { data, error } = await client.from("workshop_workspaces").select("layout,revision").eq("id", target.id).eq("user_id", user.id).single();
+      if (error) throw error;
+      const layout = model.validate(data.layout);
+      if (generation !== authGeneration) return;
+      if (revision === 0) workspaces = workspaces.filter(item => item.id !== workspaceId);
+      workspaceId = target.id;
+      workspaceName = target.name;
+      workspace = layout;
+      revision = data.revision;
+      selectedId = null;
+      dirty = false;
+      renderWorkspaceChoices();
+      render();
+      resetCamera();
+      setStatus("Workspace loaded");
+    } catch (error) {
+      if (generation === authGeneration) {
+        workspaceSelect.value = workspaceId;
+        showFormError(error);
+      }
+    } finally {
+      if (generation === authGeneration) {
+        loading = false;
+        updateEditing();
+        updateSaveButton();
+      }
+    }
+  });
 
   async function loadAccount(nextUser) {
     const generation = ++authGeneration;
     user = nextUser;
     loading = Boolean(user);
     revision = 0;
+    workspaceId = null;
+    workspaceName = "";
+    workspaces = [];
+    templates = [];
     dirty = false;
     selectedId = null;
     workspace = model.makeDefault();
+    renderWorkspaceChoices();
+    renderTemplateChoices();
     render();
     resetCamera();
     updateSaveButton();
@@ -318,16 +474,29 @@
     $("account-status").textContent = `Signed in as ${user.email || "your account"}.`;
     setStatus("Loading workspace…");
     try {
-      const { data, error } = await client.from("seshat3dworkspace").select("layout,revision").eq("user_id", user.id).maybeSingle();
-      if (error) throw error;
+      const [workspaceResult, templateResult] = await Promise.all([
+        client.from("workshop_workspaces").select("id,name,layout,revision").eq("user_id", user.id).order("updated_at", { ascending: false }),
+        client.from("workshop_item_templates").select("id,item").eq("user_id", user.id).order("created_at")
+      ]);
+      if (workspaceResult.error) throw workspaceResult.error;
+      if (templateResult.error) throw templateResult.error;
       if (generation !== authGeneration) return;
-      if (data) {
-        workspace = model.validate(data.layout);
-        revision = data.revision;
+      templates = templateResult.data.map(entry => ({ id: entry.id, item: model.validateTemplate(entry.item) }));
+      workspaces = workspaceResult.data.map(({ id, name }) => ({ id, name }));
+      const first = workspaceResult.data[0];
+      if (first) {
+        workspaceId = first.id;
+        workspaceName = first.name;
+        workspace = model.validate(first.layout);
+        revision = first.revision;
+      } else {
+        newDraft("My workspace");
       }
+      renderWorkspaceChoices();
+      renderTemplateChoices();
       render();
       resetCamera();
-      setStatus(data ? "Workspace loaded" : "New workspace · Make a change to save");
+      setStatus(first ? "Workspace loaded" : "New workspace · Make a change to save");
     } catch (error) {
       if (generation !== authGeneration) return;
       console.error("Could not load workspace", error);
@@ -351,7 +520,9 @@
     try {
       const layout = model.validate(workspace);
       setStatus("Saving workspace…");
-      const { data, error } = await client.rpc("save_workspace", { p_layout: layout, p_revision: revision });
+      const { data, error } = await client.rpc("save_workshop_workspace", {
+        p_id: workspaceId, p_name: workspaceName, p_layout: layout, p_revision: revision
+      });
       if (error) throw error;
       if (generation !== authGeneration) return;
       revision = data;
@@ -388,6 +559,7 @@
   authForm.addEventListener("submit", event => { event.preventDefault(); authenticate(false); });
   $("sign-up").addEventListener("click", () => authenticate(true));
   $("sign-out").addEventListener("click", async () => {
+    if (saving) { $("auth-message").textContent = "Wait for the current save to finish."; return; }
     if (dirty && !confirm("You have unsaved changes. Sign out and discard them?")) return;
     try {
       const { error } = await client.auth.signOut();
@@ -403,6 +575,7 @@
   });
 
   render();
+  updateSaveButton();
   try { initScene(); renderScene(); }
   catch (error) {
     console.error(error);
