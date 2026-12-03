@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a24">
+  <title>Workshop Challenges · SeShat</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="workspace-model.js"></script>
+  <script defer src="game-model.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-icon">S</span><span>SeShat <small>WORKSHOP CHALLENGES</small></span></a>
+    <a class="secondary game-link" href="./">Back to planner</a>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="intro"><p class="eyebrow">READY TO ORGANIZE?</p><h1>Workshop challenges</h1><p>Arrange the workshop before time runs out.</p></div>
+      <section class="panel">
+        <div class="section-title"><h2 id="level-title"></h2><span id="level-number"></span></div>
+        <p id="level-description" class="help"></p>
+        <div class="game-stats">
+          <div><span>Time left</span><strong id="timer">2:00</strong></div>
+          <div><span>Score</span><strong id="score">0</strong></div>
+          <div><span>Placed</span><strong id="progress">0</strong></div>
+        </div>
+        <p class="help">Place each item within 6 inches of its matching target and match its rotation. Earn 100 points per item, plus one per whole second left on completion.</p>
+        <button id="start-game" class="primary full" type="button">Start challenge</button>
+        <button id="next-level" class="secondary full" type="button" hidden>Next challenge</button>
+        <p id="game-status" class="game-status" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel">
+        <div class="section-title"><h2>Items and targets</h2><span>inches</span></div>
+        <div id="game-items" class="object-list"></div>
+      </section>
+      <section id="game-controls" class="panel" hidden>
+        <div class="section-title"><h2 id="selected-title">Selected item</h2><span id="selected-rotation"></span></div>
+        <form id="position-form">
+          <div class="fields two">
+            <label>X position<input name="x" type="number" step="any" required></label>
+            <label>Z position<input name="z" type="number" step="any" required></label>
+          </div>
+          <button type="submit" class="secondary full">Move item</button>
+          <button id="rotate-item" class="secondary full game-action" type="button">Rotate 90°</button>
+        </form>
+        <p class="help">Coordinates are measured from the room center. Moving and rotating cannot overlap other items.</p>
+      </section>
+    </aside>
+    <section class="viewport" aria-label="3D workshop challenge">
+      <div class="viewport-heading"><div><p class="eyebrow">CHALLENGE VIEW</p><h2>Make room to work</h2></div><button id="reset-camera" class="secondary" type="button">Reset view</button></div>
+      <div id="canvas-container"><p id="canvas-error" class="canvas-error" role="alert" hidden></p></div>
+      <div class="viewport-hint">Drag items to move · Drag background to orbit · Scroll to zoom</div>
+    </section>
+  </main>
+</body>
+</html>

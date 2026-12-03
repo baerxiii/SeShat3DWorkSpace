@@ -15,6 +15,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .primary { background: #65d8b8; border-color: #65d8b8; color: #102a25; }
 .primary:hover:not(:disabled) { background: #91e9d1; }
 .secondary, .add-actions button { background: #1d2b37; color: #e6f0f1; }
+.game-link { display: inline-block; text-decoration: none; }
 .secondary:hover, .add-actions button:hover { background: #293d49; }
 .danger { background: transparent; color: #ffaba2; border-color: #784b4b; margin-top: 8px; }
 .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); min-height: calc(100vh - 72px); }

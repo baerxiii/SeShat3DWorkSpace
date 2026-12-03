@@ -22,6 +22,17 @@ shape, dimensions, and color; they are private to your account and available
 across your workspaces. Deleting a type does not delete objects already placed.
 All items use simple block-based shapes.
 
+## Workshop challenges
+
+Select **Play challenges** to play a separate, signed-out game without changing
+your workspaces. Move each colored item into its matching floor outline, within
+6 inches of the displayed X and Z coordinates, and match the requested rotation.
+Drag items or select one and enter its position; use **Rotate 90°** to turn it.
+Items cannot overlap or leave the room. Finish before time runs out to unlock
+the next challenge. Each correctly placed item is worth 100 points, plus one
+point per whole second remaining when you finish. Progress and scores last only
+for the current page session.
+
 Signed-out editing is an unsaved preview and is discarded when signing in.
 Save conflicts from another device are reported rather
 than silently overwriting its changes; reload the page to see the newer version.
