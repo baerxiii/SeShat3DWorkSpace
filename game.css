@@ -1,0 +1,11 @@
+.game-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+.game-stats div { background: #14212b; border-radius: 8px; padding: 9px; }
+.game-stats span { display: block; color: #96aeb6; font-size: 10px; }
+.game-stats strong { display: block; margin-top: 4px; font-size: 18px; }
+#start-game, #next-level { margin-top: 14px; }
+.game-status { color: #a4e7d2; font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+.game-status:empty { display: none; }
+.game-item-details { flex: 1; }
+.game-item-details small { display: block; color: #aac0c7; margin-top: 3px; line-height: 1.4; }
+.game-item-state { color: #8cf5d4; font-size: 11px; }
+.game-action { margin-top: 8px; }
