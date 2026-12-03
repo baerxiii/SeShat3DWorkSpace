@@ -39,7 +39,7 @@
   }
 
   function objectBounds(object) {
-    return object.rotation === 90
+    return object.rotation === 90 || object.rotation === 270
       ? { width: object.depth, depth: object.width }
       : { width: object.width, depth: object.depth };
   }
@@ -63,7 +63,7 @@
         throw new Error("Object name must be between 1 and 80 characters.");
       }
       if (!["box", "shelf", "bench"].includes(object.type)) throw new Error("Invalid object type.");
-      if (object.rotation !== 0 && object.rotation !== 90) throw new Error("Invalid object rotation.");
+      if (![0, 90, 180, 270].includes(object.rotation)) throw new Error("Invalid object rotation.");
       const clean = {
         id: object.id, name: object.name.trim(), type: object.type,
         width: number(object.width, MIN_OBJECT, MAX_ROOM, "Object width"),
@@ -147,6 +147,12 @@
     return result;
   }
 
+  function rotateObject(data, id) {
+    const object = data.objects.find(item => item.id === id);
+    if (!object) throw new Error("Object not found.");
+    return replaceObject(data, { ...object, rotation: (object.rotation + 90) % 360 });
+  }
+
   function placeAt(data, object, x, z) {
     const position = clampPosition(object, data.room, x, z);
     const candidate = { ...object, ...position, y: 0 };
@@ -191,5 +197,5 @@
     throw new Error(`No floor space available for "${object.name}". Move or resize items first.`);
   }
 
-  return { makeDefault, validate, validateTemplate, clampPosition, objectBounds, replaceObject, removeObject, placeAt, addObject };
+  return { makeDefault, validate, validateTemplate, clampPosition, objectBounds, replaceObject, rotateObject, removeObject, placeAt, addObject };
 });
