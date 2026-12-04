@@ -9,6 +9,10 @@ it snaps to the highest supporting surface when nearly aligned. Objects cannot o
 object must fit entirely on one support. Move items on top before moving,
 resizing, rotating, or removing their support. The elevation field shows the
 object's height above the floor; change it by dragging the object.
+Select an object and use **Rotate 90°** to turn it immediately. Rotation is
+blocked if the object would leave the room, overlap another item, or make a
+stack unsupported. Other edits in the selected-object form still require
+**Update object**.
 
 Existing saved layouts load unchanged, including any overlapping objects created
 before collision detection was added. Move or edit those objects to resolve

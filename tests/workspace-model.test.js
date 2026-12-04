@@ -26,6 +26,35 @@ test("checks bounds using rotated object dimensions", () => {
   assert.deepEqual(model.clampPosition(data.objects[0], data.room, 500, -500), { x: 111, z: -66 });
 });
 
+test("rotates through four orientations and preserves dimensions", () => {
+  let data = model.validate({ ...model.makeDefault(), objects: [object] });
+  for (const rotation of [90, 180, 270, 0]) {
+    data = model.rotateObject(data, object.id);
+    assert.equal(data.objects[0].rotation, rotation);
+    assert.deepEqual(model.objectBounds(data.objects[0]), rotation % 180
+      ? { width: 18, depth: 48 } : { width: 48, depth: 18 });
+    assert.deepEqual(model.validate(data), data);
+  }
+});
+
+test("rejects rotations that exceed room bounds, collide, or leave stacks unsupported", () => {
+  let data = model.validate({ ...model.makeDefault(), objects: [{ ...object, z: 75 }] });
+  assert.throws(() => model.rotateObject(data, object.id), /fit inside/);
+  assert.equal(data.objects[0].rotation, 0);
+
+  const base = { ...object, id: "base", width: 60, depth: 40, height: 30 };
+  const top = { ...object, id: "top", width: 40, depth: 20, height: 10, y: 30, x: 10 };
+  data = model.validate({ ...model.makeDefault(), objects: [base, top] });
+  assert.throws(() => model.rotateObject(data, "base"), /supported/);
+  assert.equal(data.objects[0].rotation, 0);
+
+  const other = { ...object, id: "other", width: 20, depth: 30, height: 20, x: 32 };
+  const square = { ...base, width: 40, depth: 40 };
+  data = model.validate({ ...model.makeDefault(), objects: [square, other] });
+  assert.throws(() => model.rotateObject(data, "other"), /overlaps/);
+  assert.equal(data.objects[1].rotation, 0);
+});
+
 test("refuses room shrinkage that would strand objects", () => {
   const data = model.makeDefault();
   data.objects = [{ ...object, x: 90 }];

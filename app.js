@@ -289,7 +289,10 @@
     });
     const selected = workspace.objects.find(item => item.id === selectedId);
     $("object-panel").hidden = !selected;
-    if (selected) assignForm(objectForm, selected);
+    if (selected) {
+      assignForm(objectForm, selected);
+      $("object-rotation").textContent = `${selected.rotation}°`;
+    }
     renderScene();
   }
   function selectObject(id) { selectedId = id; render(); }
@@ -307,12 +310,19 @@
   objectForm.addEventListener("submit", event => {
     event.preventDefault();
     try {
-      const values = formValues(objectForm, ["name", "width", "depth", "height", "x", "z", "rotation", "color"]);
-      values.rotation = Number(values.rotation);
+      const values = formValues(objectForm, ["name", "width", "depth", "height", "x", "z", "color"]);
       const selected = workspace.objects.find(item => item.id === selectedId);
       workspace = model.replaceObject(workspace, { ...selected, ...values });
       markDirty();
       render();
+    } catch (error) { showFormError(error); }
+  });
+  $("rotate-object").addEventListener("click", () => {
+    try {
+      workspace = model.rotateObject(workspace, selectedId);
+      $("object-rotation").textContent = `${workspace.objects.find(item => item.id === selectedId).rotation}°`;
+      markDirty();
+      renderScene();
     } catch (error) { showFormError(error); }
   });
   function addItem(preset) {
